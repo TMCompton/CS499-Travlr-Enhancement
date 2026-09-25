@@ -1,18 +1,29 @@
 const express = require('express');
 const path = require('path');
+const hbs = require('hbs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Serve static content from the public directory
+// Import Routers
+const indexRouter = require('./app_server/routes/index');
+const travelRouter = require('./app_server/routes/travel');
+
+// Set up view engine and views directory
+app.set('views', path.join(__dirname, 'app_server', 'views'));
+app.set('view engine', 'hbs');
+app.set('view options', { layout: 'layouts/layout' });
+
+// Register handlebars partials and layout
+hbs.registerPartials(path.join(__dirname, 'app_server', 'views', 'partials'));
+
+// Serve static assets
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Fallback route to render index.html
-app.get('/*path', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+// Wire up routes
+app.use('/', indexRouter);
+app.use('/travel', travelRouter);
 
-// Start the server
 app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+  console.log(`Server running on http://localhost:${PORT}`);
 });
