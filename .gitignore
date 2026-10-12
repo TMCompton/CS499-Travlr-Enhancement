@@ -1,3 +1,11 @@
 node_modules/
 .DS_Store
 .env
+
+# Filter out VSCode Working Files
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
