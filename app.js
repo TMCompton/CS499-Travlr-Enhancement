@@ -1,29 +1,62 @@
-const express = require('express');
-const path = require('path');
-const hbs = require('hbs');
+var createError = require('http-errors');
+var express = require('express');
+var path = require('path');
+var cookieParser = require('cookie-parser');
+var logger = require('morgan');
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+// Define routers
+var indexRouter = require('./app_server/routes/index');
+var usersRouter = require('./app_server/routes/users');
+var travelRouter = require('./app_server/routes/travel');
+var apiRouter = require('./app_api/routes/index');
 
-// Import Routers
-const indexRouter = require('./app_server/routes/index');
-const travelRouter = require('./app_server/routes/travel');
+var hbs = require('hbs');
 
-// Set up view engine and views directory
+// Bring in the database
+require('./app_api/models/db');
+
+var app = express();
+
+// view engine setup
 app.set('views', path.join(__dirname, 'app_server', 'views'));
 app.set('view engine', 'hbs');
+
+// Register partials and configure layouts directory for hbs
+hbs.registerPartials(path.join(__dirname, 'app_server', 'views', 'partials'));
 app.set('view options', { layout: 'layouts/layout' });
 
-// Register handlebars partials and layout
-hbs.registerPartials(path.join(__dirname, 'app_server', 'views', 'partials'));
-
-// Serve static assets
+app.use(logger('dev'));
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Wire up routes
+// wire-up routes to controllers
 app.use('/', indexRouter);
+app.use('/users', usersRouter);
 app.use('/travel', travelRouter);
+app.use('/api', apiRouter);
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+// catch 404 and forward to error handler
+app.use(function(req, res, next) {
+  next(createError(404));
+});
+
+// error handler
+app.use(function(err, req, res, next) {
+  // set locals, only providing error in development
+  res.locals.message = err.message;
+  res.locals.error = req.app.get('env') === 'development' ? err : {};
+
+  // render the error page
+  res.status(err.status || 500);
+  res.render('error');
+});
+
+module.exports = app;
+
+app.set('port', process.env.PORT || 3000);
+
+app.listen(app.get('port'), () => {
+  console.log('Server is running on port ' + app.get('port'));
 });
