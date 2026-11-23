@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
   email: {
@@ -19,33 +20,33 @@ const userSchema = new mongoose.Schema({
     maxlength: 100
   },
   hash: { type: String, required: true },
-  salt: { type: String, required: true },
+  salt: { type: String, default: '' },
   role: {
     type: String,
     enum: ['user', 'admin'],
     default: 'user',
     required: true
   },
-  passwordAlgorithm: { type: String, default: 'scrypt' },
-  passwordCost: { type: Number, default: 16384 },
+  passwordAlgorithm: { type: String, default: 'bcrypt' },
+  passwordCost: { type: Number, default: 12 },
   active: { type: Boolean, default: true }
 }, { timestamps: true });
 
 // Method to set the password on this record.
-userSchema.methods.setPassword = function(password) {
-  this.salt = crypto.randomBytes(16).toString('base64');
-  this.passwordCost = 16384;
-  this.passwordAlgorithm = 'scrypt';
-  this.hash = crypto.scryptSync(password, this.salt, 64, {
-    N: this.passwordCost,
-    r: 8,
-    p: 1
-  }).toString('base64');
+userSchema.methods.setPassword = async function(password) {
+  this.passwordCost = 12;
+  this.passwordAlgorithm = 'bcrypt';
+  this.salt = '';
+  this.hash = await bcrypt.hash(password, this.passwordCost);
 };
 
 // Method to compare entered password against stored hash
-userSchema.methods.validPassword = function(password) {
-  if (!this.hash || !this.salt) return false;
+userSchema.methods.validPassword = async function(password) {
+  if (!this.hash) return false;
+
+  if (this.passwordAlgorithm === 'bcrypt' || /^\$2[aby]\$/.test(this.hash)) {
+    return bcrypt.compare(password, this.hash);
+  }
 
   // Support passwords created by the original PBKDF2 implementation.
   if (/^[a-f0-9]+$/i.test(this.hash) && this.hash.length === 128) {
@@ -62,6 +63,7 @@ userSchema.methods.validPassword = function(password) {
       crypto.timingSafeEqual(stored, calculatedBuffer);
   }
 
+  if (!this.salt) return false;
   const calculated = crypto.scryptSync(password, this.salt, 64, {
     N: this.passwordCost || 16384,
     r: 8,
@@ -74,7 +76,7 @@ userSchema.methods.validPassword = function(password) {
 };
 
 userSchema.methods.needsPasswordUpgrade = function() {
-  return /^[a-f0-9]+$/i.test(this.hash) && this.hash.length === 128;
+  return this.passwordAlgorithm !== 'bcrypt';
 };
 
 // Method to generate a JSON Web Token for the current record

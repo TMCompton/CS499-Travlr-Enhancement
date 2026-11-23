@@ -16,8 +16,8 @@ function validateCredentials(body) {
 }
 
 const register = async (req, res) => {
-    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
-    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const name = req.body.name;
+    const email = req.body.email;
     validateCredentials({ email, password: req.body.password });
 
     if (!name || name.length < 2) {
@@ -33,7 +33,7 @@ const register = async (req, res) => {
     }
 
     const user = new User({ name, email, role: 'user' });
-    user.setPassword(req.body.password);
+    await user.setPassword(req.body.password);
     await user.save();
 
     logger.info('user_registered', { requestId: req.requestId, userId: String(user._id) });
