@@ -1,6 +1,8 @@
 const {
   applyTripSearch,
-  parseQuery
+  parseQuery,
+  calculateRecommendationScore,
+  getDurationNights
 } = require('../app_api/utils/trip-search');
 
 const trips = [
@@ -97,4 +99,60 @@ test('rejects invalid pagination and sort values', () => {
   expect(() => parseQuery({ page: '0' })).toThrow('page must be at least 1');
   expect(() => parseQuery({ pageSize: '101' })).toThrow('pageSize must be between 1 and 100');
   expect(() => parseQuery({ sort: 'random' })).toThrow('sort must be one of');
+});
+
+test('returns a relevance score between zero and one', () => {
+  const result = applyTripSearch(trips, parseQuery({
+    keyword: 'reef',
+    preferredDuration: '4',
+    sort: 'relevance',
+    pageSize: 10
+  }));
+
+  expect(result.trips).toHaveLength(2);
+  result.trips.forEach(trip => {
+    expect(trip.relevanceScore).toBeGreaterThanOrEqual(0);
+    expect(trip.relevanceScore).toBeLessThanOrEqual(1);
+  });
+});
+
+test('ranks a matching lower-price, higher-rated, preferred-duration trip highest', () => {
+  const result = applyTripSearch(trips, parseQuery({
+    keyword: 'reef',
+    preferredDuration: '4',
+    sort: 'relevance',
+    pageSize: 10
+  }));
+
+  expect(result.trips[0].code).toBe('REEF-1');
+  expect(result.trips[0].relevanceScore).toBeGreaterThan(result.trips[1].relevanceScore);
+});
+
+test('calculates duration from nights and day-based trip strings', () => {
+  expect(getDurationNights({ length: '4 nights' })).toBe(4);
+  expect(getDurationNights({ length: '5 days' })).toBe(4);
+});
+
+test('includes weighted keyword, price, rating, and duration components', () => {
+  const trip = trips[0];
+  const options = parseQuery({
+    keyword: 'reef',
+    preferredDuration: '4',
+    sort: 'relevance'
+  });
+  const score = calculateRecommendationScore(trip, ['reef'], options, trips);
+
+  expect(score).toBeGreaterThan(0.8);
+  expect(score).toBeLessThanOrEqual(1);
+});
+
+test('sorts ascending when -relevance is selected', () => {
+  const result = applyTripSearch(trips, parseQuery({
+    keyword: 'reef',
+    preferredDuration: '4',
+    sort: '-relevance',
+    pageSize: 10
+  }));
+
+  expect(result.trips[0].relevanceScore).toBeLessThanOrEqual(result.trips[1].relevanceScore);
 });

@@ -8,13 +8,23 @@ const tripSearch = require('../utils/trip-search');
 function numericTripFields(body) {
   const price = Number(body.perPerson);
   const ratingMatch = String(body.resort || '').match(/([0-5](?:\.\d+)?)\s*stars?/i);
+  const lengthMatch = String(body.length || '').match(/(\d+(?:\.\d+)?)\s*nights?/i);
+  const durationMatch = lengthMatch
+    ? Number(lengthMatch[1])
+    : (() => {
+        const dayMatch = String(body.length || '').match(/(\d+(?:\.\d+)?)\s*days?/i);
+        return dayMatch ? Math.max(0, Number(dayMatch[1]) - 1) : null;
+      })();
   return {
     pricePerPerson: body.pricePerPerson !== undefined
       ? Number(body.pricePerPerson)
       : (Number.isFinite(price) ? price : null),
     rating: body.rating !== undefined
       ? Number(body.rating)
-      : (ratingMatch ? Number(ratingMatch[1]) : null)
+      : (ratingMatch ? Number(ratingMatch[1]) : null),
+    durationNights: body.durationNights !== undefined
+      ? Number(body.durationNights)
+      : durationMatch
   };
 }
 
@@ -54,6 +64,7 @@ const tripsAddTrip = async (req, res) => {
         perPerson: req.body.perPerson,
         pricePerPerson: numericFields.pricePerPerson,
         rating: numericFields.rating,
+        durationNights: numericFields.durationNights,
         image: req.body.image,
         description: req.body.description
     });
@@ -82,6 +93,7 @@ const tripsUpdateTrip = async(req, res) => {
                 perPerson: req.body.perPerson,
                 pricePerPerson: numericFields.pricePerPerson,
                 rating: numericFields.rating,
+                durationNights: numericFields.durationNights,
                 image: req.body.image,
                 description: req.body.description
             },

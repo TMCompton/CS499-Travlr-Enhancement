@@ -8,6 +8,7 @@ export interface TripSearchParams {
   keyword?: string;
   maxPrice?: number;
   minRating?: number;
+  preferredDuration?: number;
   sort?: string;
   page?: number;
   pageSize?: number;

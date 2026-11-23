@@ -64,6 +64,13 @@ function validateTrip(req, res, next) {
       }
     }
 
+    if (req.body.durationNights !== undefined) {
+      const duration = Number(req.body.durationNights);
+      if (!Number.isFinite(duration) || duration < 0) {
+        throw new AppError('durationNights must be a non-negative number', 400, 'VALIDATION_ERROR');
+      }
+    }
+
     next();
   } catch (error) {
     next(error);

@@ -8,6 +8,8 @@ export interface Trip {
     perPerson: string,
     pricePerPerson?: number,
     rating?: number,
+    durationNights?: number,
+    relevanceScore?: number,
     image: string,
     description: string
 }

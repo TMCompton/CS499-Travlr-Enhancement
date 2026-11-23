@@ -25,6 +25,7 @@ export class TripListingComponent implements OnInit {
   keyword = '';
   maxPrice: number | undefined;
   minRating: number | undefined;
+  preferredDuration: number | undefined;
   sort = 'name';
   page = 1;
   pageSize = 10;
@@ -51,6 +52,7 @@ export class TripListingComponent implements OnInit {
       keyword: this.keyword,
       maxPrice: this.maxPrice,
       minRating: this.minRating,
+      preferredDuration: this.preferredDuration,
       sort: this.sort,
       page: this.page,
       pageSize: this.pageSize
@@ -92,6 +94,7 @@ export class TripListingComponent implements OnInit {
     this.keyword = '';
     this.maxPrice = undefined;
     this.minRating = undefined;
+    this.preferredDuration = undefined;
     this.sort = 'name';
     this.page = 1;
     this.getStuff();
