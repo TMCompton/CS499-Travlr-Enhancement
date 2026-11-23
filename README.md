@@ -6,7 +6,7 @@
 
 This repository contains the enhanced version of the original artifact created for **CS499 Computer Science Capstone**.
 
-Baseline artifact tag:
+### Baseline Artifact Tag
 
 ```text
 original-artifact
@@ -114,28 +114,51 @@ The Software Engineering enhancement focused on improving authentication, author
 
 ---
 
-## Algorithms and Data Structures
+## Algorithms and Data Structures Enhancement
 
-### Phase One Enhancement
+The Algorithms and Data Structures enhancement focused on improving how travel packages are searched, filtered, organized, ranked, and presented to users.
 
-Milestone Three adds server-side trip search, filtering, sorting, and pagination.
+### Search, Filtering, Sorting, and Pagination
 
-Supported API parameters:
+The application now supports server-side searching, filtering, sorting, and pagination.
 
-- `keyword` or `q`: case-insensitive keyword search across code, name, resort, description, and length
-- `maxPrice`: maximum price per person
-- `minRating`: minimum resort rating
-- `sort`: `name`, `-name`, `price`, `-price`, `rating`, or `-rating`
-- `page`: one-based result page
-- `pageSize`: results per page, from 1 to 100
+#### Supported API Parameters
 
-Example:
+- `keyword` or `q`
+  - Case-insensitive search across:
+    - Trip code
+    - Trip name
+    - Resort
+    - Description
+    - Trip length
+
+- `maxPrice`
+  - Maximum price per traveler
+
+- `minRating`
+  - Minimum resort rating
+
+- `sort`
+  - `name`
+  - `-name`
+  - `price`
+  - `-price`
+  - `rating`
+  - `-rating`
+
+- `page`
+  - One-based page number
+
+- `pageSize`
+  - Results per page (1-100)
+
+#### Example Search Request
 
 ```text
 GET /api/trips?keyword=reef&maxPrice=1500&minRating=3&sort=price&page=1&pageSize=10
 ```
 
-Calls without search parameters remain compatible and return the original array response. Calls with search parameters return:
+#### Example Search Response
 
 ```json
 {
@@ -149,15 +172,35 @@ Calls without search parameters remain compatible and return the original array 
 }
 ```
 
-The implementation uses linear filtering and an in-place comparison sort. Filtering examines each trip once, giving \(O(n)\) time and \(O(n)\) worst-case space for the filtered candidate array. Sorting adds \(O(n \log n)\) time with \(O(n)\) auxiliary space in the JavaScript engine. Pagination then slices the sorted result in \(O(k)\), where `k` is `pageSize`. Keyword matching checks every normalized term for every candidate, producing approximately \(O(n \cdot t)\) text work, where `t` is the number of terms.
+API calls without search parameters remain fully backward compatible and continue returning the original array response structure.
 
-The approach is appropriate for a small to medium travel catalog and avoids premature database-specific complexity. MongoDB-backed sorting and an inverted index would become preferable as the catalog grows significantly.
+### Complexity Analysis
 
-### Phase Two Enhancement
+| Operation | Complexity |
+|-----------|------------|
+| Filtering | O(n) |
+| Keyword Matching | O(n × t) |
+| Sorting | O(n log n) |
+| Pagination | O(k) |
+| Space Complexity | O(n) |
 
-Phase Two adds weighted recommendation scoring to paginated search results.
+Where:
 
-Each matching trip receives a `relevanceScore` from 0 to 1:
+- `n` = number of trips
+- `t` = number of search terms
+- `k` = page size
+
+The implementation favors simplicity, maintainability, and readability while remaining appropriate for small-to-medium catalog sizes.
+
+---
+
+### Recommendation Ranking Engine
+
+The second enhancement introduces a weighted recommendation algorithm that ranks travel packages according to user preferences.
+
+Each matching trip receives a computed `relevanceScore` between `0.0` and `1.0`.
+
+#### Ranking Formula
 
 ```text
 score =
@@ -167,36 +210,170 @@ score =
 0.10 duration relevance
 ```
 
-The score components are calculated as follows:
+#### Scoring Components
 
-- **Keyword relevance:** terms found in the trip name receive 1.0, with lower weights for the code, resort, duration, and description.
-- **Price relevance:** with `maxPrice`, a lower price receives a higher value. Without `maxPrice`, price is normalized against the minimum and maximum candidate prices.
-- **Rating relevance:** the rating is divided by five.
-- **Duration relevance:** when `preferredDuration` or `duration` is supplied, duration closeness is normalized by the larger of the trip and preferred durations. When it is omitted, duration is neutral.
+##### Keyword Relevance (40%)
 
-Use `sort=relevance` for descending recommendation score or `sort=-relevance` for ascending score.
+Matches are weighted according to where the keyword appears:
 
-Example:
+- Trip name
+- Trip code
+- Resort
+- Duration
+- Description
+
+##### Price Relevance (30%)
+
+- Lower-priced trips receive higher scores when a budget constraint is supplied.
+- Without a budget constraint, prices are normalized within the candidate result set.
+
+##### Rating Relevance (20%)
+
+Ratings are normalized on a five-star scale.
+
+```text
+rating / 5
+```
+
+##### Duration Relevance (10%)
+
+When users specify a preferred duration:
+
+```text
+preferredDuration=4
+```
+
+Trips closer to the desired duration receive higher scores.
+
+#### Example Recommendation Request
 
 ```text
 GET /api/trips?keyword=reef&maxPrice=1500&preferredDuration=4&sort=relevance&page=1&pageSize=10
 ```
 
-Each returned trip includes `relevanceScore`. Search results without query parameters remain unchanged and do not add ranking fields.
+#### Example Response Fragment
 
-#### Complexity Analysis
+```json
+{
+  "relevanceScore": 0.92
+}
+```
 
-For `n` trips and `t` keyword terms:
+#### Relevance Sorting
 
-- Candidate filtering is **O(n × t)**.
-- Price normalization scans the candidate list once in **O(n)**.
-- Keyword, price, rating, and duration components are calculated once for each candidate in **O(n × t)**.
-- Sorting precomputed recommendation scores is **O(n log n)**.
-- Pagination is **O(k)** for `k` returned rows.
-- Total search complexity is **O(n × t + n log n)**.
-- Space complexity is **O(n)** for candidate and score storage.
+```text
+sort=relevance
+sort=-relevance
+```
 
-The weights are explicit and explainable, making them easier to test and defend than opaque machine-learning recommendations. The trade-off is that a linear catalog scan and comparator rescoring are not ideal for very large inventories. MongoDB indexes, precomputed normalized attributes, or an inverted keyword index would improve scalability but add synchronization and migration complexity.
+### Complexity Analysis
+
+| Operation | Complexity |
+|-----------|------------|
+| Candidate Filtering | O(n × t) |
+| Price Normalization | O(n) |
+| Score Calculation | O(n × t) |
+| Recommendation Sorting | O(n log n) |
+| Pagination | O(k) |
+| Overall Complexity | O(n × t + n log n) |
+| Space Complexity | O(n) |
+
+Recommendation scores are calculated once and cached before sorting to avoid repeated scoring operations.
+
+### Data Structures Used
+
+#### Arrays
+
+Used for:
+
+- Trip collections
+- Filtered candidate sets
+- Sorted recommendation results
+- Paginated responses
+
+#### Objects
+
+Used for:
+
+- Query parameters
+- Recommendation metadata
+- Pagination metadata
+- Search configuration
+
+### Algorithms Used
+
+#### Linear Search
+
+Used for evaluating trips against filter criteria.
+
+**Complexity:** `O(n)`
+
+#### Keyword Matching
+
+Case-insensitive text searching across multiple fields.
+
+**Complexity:** `O(n × t)`
+
+#### Comparison-Based Sorting
+
+Used to order results by:
+
+- Name
+- Price
+- Rating
+- Recommendation score
+
+**Complexity:** `O(n log n)`
+
+#### Weighted Recommendation Ranking
+
+Custom relevance-scoring algorithm combining multiple weighted factors.
+
+**Complexity:** `O(n × t)`
+
+#### Pagination
+
+Returns only the requested subset of records.
+
+**Complexity:** `O(k)`
+
+### Design Trade-Offs
+
+#### Advantages
+
+- Deterministic ranking behavior
+- Explainable recommendation logic
+- Easy to test and maintain
+- Backward-compatible API design
+- Minimal database complexity
+
+#### Trade-Offs
+
+- Linear catalog scans become less efficient as data volume grows
+- Sorting requires `O(n log n)` time
+- Additional memory is required for candidate and score storage
+
+Potential future optimizations include:
+
+- MongoDB indexing
+- Precomputed search attributes
+- Inverted search indexes
+- Search engine integration
+
+### Validation and Testing
+
+The Algorithms and Data Structures enhancement was verified using automated and manual testing.
+
+#### Results
+
+- 12 recommendation and search Jest tests passed
+- 6 existing security tests passed
+- Angular TypeScript compilation passed
+- Backend syntax validation passed
+- API compatibility verified
+- Recommendation ranking verified
+- Search and filtering behavior verified
+- Pagination functionality verified
 
 ---
 
@@ -204,7 +381,7 @@ The weights are explicit and explainable, making them easier to test and defend 
 
 ### Planned Enhancement
 
-Future enhancement work will focus on expanding database functionality and reporting capabilities.
+The Database enhancement will focus on expanding application data management and reporting functionality.
 
 Planned improvements include:
 
@@ -220,11 +397,11 @@ Planned improvements include:
 
 The enhanced application uses a layered security model.
 
-### Client Side
+## Client Side
 
 Angular route guards restrict access to protected pages and improve user experience.
 
-### Server Side
+## Server Side
 
 Express middleware serves as the authoritative security boundary by enforcing:
 
@@ -233,7 +410,7 @@ Express middleware serves as the authoritative security boundary by enforcing:
 - Account status validation
 - Route protection
 
-Administrative operations cannot be performed without successful server-side authorization.
+Administrative actions cannot be performed without successful server-side authorization.
 
 ---
 
@@ -268,19 +445,19 @@ test/
 
 # Running the Application
 
-Install dependencies:
+## Install Dependencies
 
 ```bash
 npm install
 ```
 
-Start the application:
+## Start the Application
 
 ```bash
 npm start
 ```
 
-Angular development environment:
+## Angular Development Environment
 
 ```bash
 cd app_admin
@@ -294,15 +471,47 @@ ng serve
 
 This enhancement contributes to the following Computer Science program outcomes:
 
-1. Design and evaluate computing solutions.
-2. Deliver professional-quality technical communication.
-3. Demonstrate innovative computing techniques and tools.
-4. Develop a security mindset through vulnerability mitigation and secure application design.
+## Outcome 2
+
+Design, develop, and deliver professional-quality technical communication through documentation, testing, complexity analysis, and project reporting.
+
+## Outcome 3
+
+Design and evaluate computing solutions using algorithmic principles through:
+
+- Search algorithms
+- Filtering algorithms
+- Sorting algorithms
+- Recommendation ranking algorithms
+- Complexity analysis
+- Trade-off evaluation
+
+## Outcome 4
+
+Demonstrate innovative computing techniques and tools through:
+
+- Angular
+- Express
+- MongoDB
+- Automated testing
+- API development
+- Software enhancement and maintenance
+
+## Outcome 5
+
+Develop a security mindset through:
+
+- Authentication
+- Authorization
+- Input validation
+- Password security
+- Route protection
+- Administrative access controls
 
 ---
 
 # Author
 
-Travis Compton
+**Travis Compton**
 
 SNHU Computer Science Capstone (CS499)
