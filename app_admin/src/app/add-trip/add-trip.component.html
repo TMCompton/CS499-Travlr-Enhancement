@@ -1,6 +1,9 @@
 <div class="col-md-4">
     <h2 class="text-center">Add Trip</h2>
     <form *ngIf="addForm" [formGroup]="addForm" (ngSubmit)="onSubmit()">
+      <div role="alert" *ngIf="formError" class="alert alert-danger">
+        {{ formError }}
+      </div>
 
       <div class="form-group">
         <label>Code:</label>

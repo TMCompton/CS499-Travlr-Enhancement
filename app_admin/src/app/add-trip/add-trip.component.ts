@@ -15,6 +15,7 @@ import { TripDataService } from '../services/trip-data.service';
 export class AddTripComponent implements OnInit {
   public addForm!: FormGroup;
   submitted = false;
+  formError = '';
 
   constructor(
     private formBuilder: FormBuilder,
@@ -42,11 +43,12 @@ export class AddTripComponent implements OnInit {
       this.tripService.addTrip(this.addForm.value)
       .subscribe( {
         next: (data: any) => {
-          console.log(data);
           this.router.navigate(['']);
         },
         error: (error: any) => {
-          console.log('Error: ' + error);
+          this.formError = error.error?.error?.message
+            || error.error?.message
+            || 'Unable to add the trip.';
         }});
     }
   }
