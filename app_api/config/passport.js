@@ -13,7 +13,7 @@ passport.use(
           email: username.trim().toLowerCase()
         }).exec();
 
-        if (!user || !user.validPassword(password)) {
+        if (!user || !(await user.validPassword(password))) {
           return done(null, false, {
             message: 'Incorrect email or password.'
           });
@@ -24,7 +24,7 @@ passport.use(
           });
         }
         if (user.needsPasswordUpgrade()) {
-          user.setPassword(password);
+          await user.setPassword(password);
           await user.save();
         }
         return done(null, user);

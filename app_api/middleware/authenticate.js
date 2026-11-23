@@ -17,10 +17,11 @@ module.exports = function authenticate(req, res, next) {
     req.auth = jwt.verify(token, process.env.JWT_SECRET, {
       algorithms: ['HS256'],
       issuer: process.env.JWT_ISSUER || 'travlr-getaways',
-      audience: process.env.JWT_AUDIENCE || 'travlr-admin'
+      audience: process.env.JWT_AUDIENCE || 'travlr-admin',
+      clockTolerance: 5
     });
-    if (!req.auth.sub) {
-      return next(new AppError('Token subject is required', 401, 'UNAUTHENTICATED'));
+    if (!req.auth.sub || !req.auth.exp || !req.auth.iat) {
+      return next(new AppError('Token is missing required claims', 401, 'UNAUTHENTICATED'));
     }
     req.auth.subject = req.auth.sub;
     return next();
