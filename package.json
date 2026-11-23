@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node app.js",
     "check": "node --check app.js && node --check app_api/controllers/authentication.js && node --check app_api/controllers/trips.js && node --check app_api/routes/index.js && node --check app_api/models/user.js",
-    "test": "node --test test"
+    "test": "node --test test/backend-security.test.js && jest test/trip-search.test.js --runInBand",
+    "test:jest": "jest test/trip-search.test.js --runInBand"
   },
   "keywords": [],
   "author": "",
@@ -24,5 +25,8 @@
     "morgan": "~1.10.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2"
   }
 }

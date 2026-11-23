@@ -1,8 +1,17 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import { Trip } from '../models/trip';
+import { Trip, TripSearchResponse } from '../models/trip';
+
+export interface TripSearchParams {
+  keyword?: string;
+  maxPrice?: number;
+  minRating?: number;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -14,8 +23,16 @@ export class TripDataService {
   ) {}
   url = 'http://localhost:3000/api/trips';
 
-  getTrips() : Observable<Trip[]> {
-    return this.http.get<Trip[]>(this.url);
+  getTrips(params?: TripSearchParams): Observable<Trip[] | TripSearchResponse> {
+    if (!params) return this.http.get<Trip[]>(this.url);
+
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        httpParams = httpParams.set(key, String(value));
+      }
+    });
+    return this.http.get<TripSearchResponse>(this.url, { params: httpParams });
   }
 
   addTrip(formData: Trip) : Observable<Trip> {
