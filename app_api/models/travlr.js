@@ -10,6 +10,7 @@ const tripSchema = new mongoose.Schema({
     perPerson: { type: String, required: true },
     pricePerPerson: { type: Number, min: 0, default: null },
     rating: { type: Number, min: 0, max: 5, default: null },
+    durationNights: { type: Number, min: 0, default: null },
     image: { type: String, required: true },
     description: { type: String, required: true, trim: true, maxlength: 2000 }
 });

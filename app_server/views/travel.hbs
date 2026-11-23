@@ -7,6 +7,7 @@
                     <input type="search" name="keyword" value="{{keyword}}" placeholder="Search trips">
                     <input type="number" name="maxPrice" value="{{maxPrice}}" min="0" step="0.01" placeholder="Maximum price">
                     <input type="number" name="minRating" value="{{minRating}}" min="0" max="5" step="0.5" placeholder="Minimum rating">
+                    <input type="number" name="preferredDuration" value="{{preferredDuration}}" min="0" step="1" placeholder="Preferred nights">
                     <select name="sort">
                         <option value="name" {{#if sortName}}selected{{/if}}>Name A-Z</option>
                         <option value="-name" {{#if sortNameDescending}}selected{{/if}}>Name Z-A</option>
@@ -14,6 +15,8 @@
                         <option value="-price" {{#if sortPriceDescending}}selected{{/if}}>Price high to low</option>
                         <option value="rating" {{#if sortRating}}selected{{/if}}>Rating low to high</option>
                         <option value="-rating" {{#if sortRatingDescending}}selected{{/if}}>Rating high to low</option>
+                        <option value="relevance" {{#if sortRelevance}}selected{{/if}}>Best recommendation</option>
+                        <option value="-relevance" {{#if sortRelevanceAscending}}selected{{/if}}>Lowest recommendation</option>
                     </select>
                     <button type="submit">Search</button>
                 </form>
@@ -24,6 +27,9 @@
                         <a href="/api/trips/{{this.code}}"><img src="images/{{this.image}}" alt="{{this.name}}"></a>
                         <h2><a href="/travel">{{this.name}}</a></h2>
                         {{{this.description}}}
+                        {{#if this.relevanceScore}}
+                            <p>Recommendation score: {{this.relevanceScore}}</p>
+                        {{/if}}
                     </li>
                     {{/each}}
                 </ul>

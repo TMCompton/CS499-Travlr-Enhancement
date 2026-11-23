@@ -9,6 +9,9 @@
         <p class="card-subtitle mt-3 mb-3 text-muted">
  {{trip.length}} only {{trip.perPerson|currency:'USD':'symbol'}} per person
         </p>
+        <p *ngIf="trip.relevanceScore !== undefined" class="text-muted">
+          Recommendation score: {{ trip.relevanceScore | number:'1.2-2' }}
+        </p>
         <p class="card-text" [innerHTML]="trip.description">
         </p>
         <div *ngIf="isAdmin()">

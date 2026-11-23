@@ -11,7 +11,7 @@ const options = {
 const travel = async function (req, res, next) {
     const apiUrl = new URL(tripsEndpoint);
     const pageParams = new URLSearchParams();
-    ['keyword', 'q', 'maxPrice', 'minRating', 'sort', 'page', 'pageSize']
+    ['keyword', 'q', 'maxPrice', 'minRating', 'preferredDuration', 'duration', 'sort', 'page', 'pageSize']
         .forEach(name => {
             if (req.query[name] !== undefined && req.query[name] !== '') {
                 apiUrl.searchParams.set(name, req.query[name]);
@@ -46,6 +46,7 @@ const travel = async function (req, res, next) {
             keyword: req.query.keyword || req.query.q || '',
             maxPrice: req.query.maxPrice || '',
             minRating: req.query.minRating || '',
+            preferredDuration: req.query.preferredDuration || req.query.duration || '',
             sort: req.query.sort || 'name',
             sortName: (req.query.sort || 'name') === 'name',
             sortNameDescending: req.query.sort === '-name',
@@ -53,6 +54,8 @@ const travel = async function (req, res, next) {
             sortPriceDescending: req.query.sort === '-price',
             sortRating: req.query.sort === 'rating',
             sortRatingDescending: req.query.sort === '-rating',
+            sortRelevance: req.query.sort === 'relevance',
+            sortRelevanceAscending: req.query.sort === '-relevance',
             hasPreviousPage: Boolean(pagination && pagination.page > 1),
             previousPage: pagination ? pagination.page - 1 : 1,
             previousUrl: pagination && pagination.page > 1
