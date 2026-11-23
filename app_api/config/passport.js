@@ -1,8 +1,6 @@
-const passport = require("passport");
-const LocalStrategy = require("passport-local").Strategy;
-const mongoose = require("mongoose");
-const Users = require("../models/user");
-const User = mongoose.model("users");
+const passport = require('passport');
+const LocalStrategy = require('passport-local').Strategy;
+const User = require('../models/user');
 
 passport.use(
   new LocalStrategy(
@@ -10,18 +8,29 @@ passport.use(
       usernameField: "email",
     },
     async (username, password, done) => {
-      const q = await User.findOne({ email: username }).exec();
-      if (!q) {
-        return done(null, false, {
-          message: "Incorrect username.",
-        });
+      try {
+        const user = await User.findOne({
+          email: username.trim().toLowerCase()
+        }).exec();
+
+        if (!user || !user.validPassword(password)) {
+          return done(null, false, {
+            message: 'Incorrect email or password.'
+          });
+        }
+        if (!user.active) {
+          return done(null, false, {
+            message: 'Account is unavailable.'
+          });
+        }
+        if (user.needsPasswordUpgrade()) {
+          user.setPassword(password);
+          await user.save();
+        }
+        return done(null, user);
+      } catch (error) {
+        return done(error);
       }
-      if (!q.validPassword(password)) {
-        return done(null, false, {
-          message: "Incorrect password.",
-        });
-      }
-      return done(null, q);
     }
   )
 );
