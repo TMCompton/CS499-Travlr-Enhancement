@@ -6,6 +6,18 @@ export interface Trip {
     start: Date,
     resort: string,
     perPerson: string,
+    pricePerPerson?: number,
+    rating?: number,
     image: string,
     description: string
+}
+
+export interface TripSearchResponse {
+    trips: Trip[];
+    pagination: {
+        page: number;
+        pageSize: number;
+        total: number;
+        totalPages: number;
+    };
 }

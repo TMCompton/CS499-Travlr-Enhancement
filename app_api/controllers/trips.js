@@ -3,11 +3,31 @@ const Trip = require('../models/travlr'); // Register model
 const Model = mongoose.model('trips');
 const AppError = require('../utils/app-error');
 const logger = require('../utils/logger');
+const tripSearch = require('../utils/trip-search');
+
+function numericTripFields(body) {
+  const price = Number(body.perPerson);
+  const ratingMatch = String(body.resort || '').match(/([0-5](?:\.\d+)?)\s*stars?/i);
+  return {
+    pricePerPerson: body.pricePerPerson !== undefined
+      ? Number(body.pricePerPerson)
+      : (Number.isFinite(price) ? price : null),
+    rating: body.rating !== undefined
+      ? Number(body.rating)
+      : (ratingMatch ? Number(ratingMatch[1]) : null)
+  };
+}
 
 const tripsList = async (req, res) => {
     const q = await Model
         .find({}) // No filter, return all records
         .exec();
+
+    if (tripSearch.hasSearchParameters(req.query)) {
+      const options = tripSearch.parseQuery(req.query);
+      const result = tripSearch.applyTripSearch(q, options);
+      return res.status(200).json(result);
+    }
 
     return res.status(200).json(q);
 };
@@ -24,6 +44,7 @@ const tripsFindByCode = async (req, res) => {
 };
 
 const tripsAddTrip = async (req, res) => {
+    const numericFields = numericTripFields(req.body);
     const newTrip = new Trip({
         code: req.body.code,
         name: req.body.name,
@@ -31,6 +52,8 @@ const tripsAddTrip = async (req, res) => {
         start: req.body.start,
         resort: req.body.resort,
         perPerson: req.body.perPerson,
+        pricePerPerson: numericFields.pricePerPerson,
+        rating: numericFields.rating,
         image: req.body.image,
         description: req.body.description
     });
@@ -46,7 +69,7 @@ const tripsAddTrip = async (req, res) => {
 };
 
 const tripsUpdateTrip = async(req, res) => {
-
+    const numericFields = numericTripFields(req.body);
     const q = await Model
         .findOneAndUpdate(
             { 'code' : req.params.tripCode },
@@ -57,6 +80,8 @@ const tripsUpdateTrip = async(req, res) => {
                 start: req.body.start,
                 resort: req.body.resort,
                 perPerson: req.body.perPerson,
+                pricePerPerson: numericFields.pricePerPerson,
+                rating: numericFields.rating,
                 image: req.body.image,
                 description: req.body.description
             },

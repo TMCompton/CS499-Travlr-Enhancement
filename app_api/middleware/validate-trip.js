@@ -43,6 +43,27 @@ function validateTrip(req, res, next) {
       throw new AppError('Start must be a valid date', 400, 'VALIDATION_ERROR');
     }
 
+    if (req.body.perPerson !== undefined) {
+      const price = Number(req.body.perPerson);
+      if (!Number.isFinite(price) || price < 0) {
+        throw new AppError('perPerson must be a non-negative number', 400, 'VALIDATION_ERROR');
+      }
+    }
+
+    if (req.body.rating !== undefined) {
+      const rating = Number(req.body.rating);
+      if (!Number.isFinite(rating) || rating < 0 || rating > 5) {
+        throw new AppError('rating must be between 0 and 5', 400, 'VALIDATION_ERROR');
+      }
+    }
+
+    if (req.body.pricePerPerson !== undefined) {
+      const price = Number(req.body.pricePerPerson);
+      if (!Number.isFinite(price) || price < 0) {
+        throw new AppError('pricePerPerson must be a non-negative number', 400, 'VALIDATION_ERROR');
+      }
+    }
+
     next();
   } catch (error) {
     next(error);

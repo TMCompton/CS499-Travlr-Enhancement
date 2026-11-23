@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { TripCardComponent } from '../trip-card/trip-card.component';
 
 import { TripDataService } from '../services/trip-data.service';
@@ -11,7 +12,7 @@ import { Router } from '@angular/router';
 @Component({
   selector: 'app-trip-listing',
   standalone: true,
-  imports: [CommonModule, TripCardComponent],
+  imports: [CommonModule, FormsModule, TripCardComponent],
   templateUrl: './trip-listing.component.html',
   styleUrl: './trip-listing.component.css',
   providers: [TripDataService]
@@ -21,6 +22,14 @@ export class TripListingComponent implements OnInit {
 
   trips: Trip[] = [];
   message: string = '';
+  keyword = '';
+  maxPrice: number | undefined;
+  minRating: number | undefined;
+  sort = 'name';
+  page = 1;
+  pageSize = 10;
+  total = 0;
+  totalPages = 0;
 
   constructor(
     private tripDataService: TripDataService,
@@ -38,16 +47,32 @@ export class TripListingComponent implements OnInit {
   }
 
   public getStuff(): void {
-    this.tripDataService.getTrips()
+    this.tripDataService.getTrips({
+      keyword: this.keyword,
+      maxPrice: this.maxPrice,
+      minRating: this.minRating,
+      sort: this.sort,
+      page: this.page,
+      pageSize: this.pageSize
+    })
       .subscribe({
         next: (value: any) => {
-          this.trips = value;
-          if(value.length > 0)
+          if (Array.isArray(value)) {
+            this.trips = value;
+            this.total = value.length;
+            this.totalPages = value.length ? 1 : 0;
+          } else {
+            this.trips = value.trips;
+            this.total = value.pagination.total;
+            this.totalPages = value.pagination.totalPages;
+            this.page = value.pagination.page;
+          }
+          if(this.trips.length > 0)
           {
-            this.message = 'There are ' + value.length + ' trips available.';
+            this.message = 'Showing ' + this.trips.length + ' of ' + this.total + ' trips.';
           }
           else{
-            this.message = 'There were no trips retireved from the database';
+            this.message = 'There were no trips retrieved from the database';
           }
         },
         error: (error: any) => {
@@ -56,6 +81,26 @@ export class TripListingComponent implements OnInit {
             || 'Unable to load trips.';
         }
       })
+  }
+
+  public search(): void {
+    this.page = 1;
+    this.getStuff();
+  }
+
+  public clearFilters(): void {
+    this.keyword = '';
+    this.maxPrice = undefined;
+    this.minRating = undefined;
+    this.sort = 'name';
+    this.page = 1;
+    this.getStuff();
+  }
+
+  public changePage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.page) return;
+    this.page = page;
+    this.getStuff();
   }
 
   ngOnInit(): void {

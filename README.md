@@ -116,16 +116,42 @@ The Software Engineering enhancement focused on improving authentication, author
 
 ## Algorithms and Data Structures
 
-### Planned Enhancement
+### Phase One Enhancement
 
-Future enhancement work will focus on improving data processing and search functionality.
+Milestone Three adds server-side trip search, filtering, sorting, and pagination.
 
-Planned improvements include:
+Supported API parameters:
 
-- Trip recommendation engine
-- Search optimization
-- Trip ranking algorithms
-- Enhanced filtering capabilities
+- `keyword` or `q`: case-insensitive keyword search across code, name, resort, description, and length
+- `maxPrice`: maximum price per person
+- `minRating`: minimum resort rating
+- `sort`: `name`, `-name`, `price`, `-price`, `rating`, or `-rating`
+- `page`: one-based result page
+- `pageSize`: results per page, from 1 to 100
+
+Example:
+
+```text
+GET /api/trips?keyword=reef&maxPrice=1500&minRating=3&sort=price&page=1&pageSize=10
+```
+
+Calls without search parameters remain compatible and return the original array response. Calls with search parameters return:
+
+```json
+{
+  "trips": [],
+  "pagination": {
+    "page": 1,
+    "pageSize": 10,
+    "total": 0,
+    "totalPages": 0
+  }
+}
+```
+
+The implementation uses linear filtering and an in-place comparison sort. Filtering examines each trip once, giving \(O(n)\) time and \(O(n)\) worst-case space for the filtered candidate array. Sorting adds \(O(n \log n)\) time with \(O(n)\) auxiliary space in the JavaScript engine. Pagination then slices the sorted result in \(O(k)\), where `k` is `pageSize`. Keyword matching checks every normalized term for every candidate, producing approximately \(O(n \cdot t)\) text work, where `t` is the number of terms.
+
+The approach is appropriate for a small to medium travel catalog and avoids premature database-specific complexity. MongoDB-backed sorting and an inverted index would become preferable as the catalog grows significantly.
 
 ---
 
