@@ -5,14 +5,14 @@
   "main": "index.js",
   "scripts": {
     "start": "node app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check": "node --check app.js && node --check app_api/controllers/authentication.js && node --check app_api/controllers/trips.js && node --check app_api/routes/index.js && node --check app_api/models/user.js",
+    "test": "node --test test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "cookie-parser": "^1.4.6",
-    "crypto": "^1.0.1",
     "dotenv": "^18.0.9",
     "express": "^5.2.1",
     "express-jwt": "^8.5.1",
