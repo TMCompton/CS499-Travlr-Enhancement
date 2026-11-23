@@ -1,8 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthenticationService } from '../services/authentication.service';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-navbar',
@@ -12,19 +11,27 @@ import { RouterModule } from '@angular/router';
   styleUrl: './navbar.component.css',
 })
 
-export class NavbarComponent implements OnInit {
+export class NavbarComponent {
 
   constructor(
-    private authenticationService: AuthenticationService
+    private authenticationService: AuthenticationService,
+    private router: Router
   ) { }
-
-  ngOnInit() { }
 
   public isLoggedIn(): boolean {
     return this.authenticationService.isLoggedIn();
   }
 
   public onLogout(): void {
-    return this.authenticationService.logout();
+    this.authenticationService.logout();
+    this.router.navigate(['/login']);
+  }
+
+  public isAdmin(): boolean {
+    return this.authenticationService.isAdmin();
+  }
+
+  public getCurrentUserName(): string {
+    return this.authenticationService.getCurrentUser().name;
   }
 }

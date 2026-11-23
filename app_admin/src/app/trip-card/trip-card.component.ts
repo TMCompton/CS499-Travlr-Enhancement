@@ -27,15 +27,12 @@ export class TripCardComponent implements OnInit {
 
   }
 
-  public isLoggedIn()
-  {
-    return this.authenticationService.isLoggedIn();
+  public isAdmin(): boolean {
+    return this.authenticationService.isAdmin();
   }
 
   public editTrip(trip: Trip) {
-    localStorage.removeItem('tripCode');
-    localStorage.setItem('tripCode', trip.code);
-    this.router.navigate(['edit-trip']);
+    this.router.navigate(['/edit-trip', trip.code]);
   }
 
   public deleteTrip(trip: Trip) {
@@ -46,7 +43,9 @@ export class TripCardComponent implements OnInit {
             this.tripDeleted.emit();
           },
           error: (error: any) => {
-            console.log('Error: ' + error);
+            window.alert(error.error?.error?.message
+              || error.error?.message
+              || 'Unable to delete the trip.');
           }
         });
     }

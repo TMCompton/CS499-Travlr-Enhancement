@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from "@angular/forms";
 import { TripDataService } from '../services/trip-data.service';
 import { Trip } from '../models/trip';
@@ -22,21 +22,18 @@ export class EditTripComponent implements OnInit {
   constructor(
     private formBuilder: FormBuilder,
     private router: Router,
+    private route: ActivatedRoute,
     private tripDataService: TripDataService
   ) {}
 
   ngOnInit() : void {
 
-    // Retrieve stashed trip ID
-    let tripCode = localStorage.getItem("tripCode");
+    const tripCode = this.route.snapshot.paramMap.get('tripCode');
     if (!tripCode) {
-      alert("Something wrong, couldn't find where I stashed tripCode!");
+      this.message = 'A trip code is required.';
       this.router.navigate(['']);
       return;
     }
-
-    console.log('EditTripComponent::ngOnInit');
-    console.log('tripcode:' + tripCode);
 
     this.editForm = this.formBuilder.group({
       _id: [],
@@ -63,10 +60,11 @@ export class EditTripComponent implements OnInit {
           else{
             this.message = 'Trip: ' + tripCode + ' retrieved';
           }
-          console.log(this.message);
         },
         error: (error: any) => {
-          console.log('Error: ' + error);
+          this.message = error.error?.error?.message
+            || error.error?.message
+            || 'Unable to load the trip.';
         }
       })
   }
@@ -80,11 +78,12 @@ export class EditTripComponent implements OnInit {
       this.tripDataService.updateTrip(this.editForm.value)
       .subscribe({
         next: (value: any) => {
-          console.log(value);
           this.router.navigate(['']);
         },
         error: (error: any) => {
-          console.log('Error: ' + error);
+          this.message = error.error?.error?.message
+            || error.error?.message
+            || 'Unable to update the trip.';
         }
       })
     }

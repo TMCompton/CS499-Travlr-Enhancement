@@ -19,7 +19,7 @@ import { Router } from '@angular/router';
 
 export class TripListingComponent implements OnInit {
 
-  trips!: Trip[];
+  trips: Trip[] = [];
   message: string = '';
 
   constructor(
@@ -27,12 +27,10 @@ export class TripListingComponent implements OnInit {
     private router: Router,
     private authenticationService: AuthenticationService
   ) {
-    console.log('trip-listing constructor');
   }
 
-  public isLoggedIn()
-  {
-    return this.authenticationService.isLoggedIn();
+  public isAdmin(): boolean {
+    return this.authenticationService.isAdmin();
   }
 
   public addTrip(): void {
@@ -51,16 +49,16 @@ export class TripListingComponent implements OnInit {
           else{
             this.message = 'There were no trips retireved from the database';
           }
-          console.log(this.message);
         },
         error: (error: any) => {
-          console.log('Error: ' + error);
+          this.message = error.error?.error?.message
+            || error.error?.message
+            || 'Unable to load trips.';
         }
       })
   }
 
   ngOnInit(): void {
-    console.log('ngOnInit');
     this.getStuff();
   }
 }

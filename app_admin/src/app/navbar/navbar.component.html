@@ -9,8 +9,14 @@
         </div>
     </div>
     <div class="navbar-end ">
+        <span class="nav-item me-2" *ngIf="isLoggedIn()">
+            {{ getCurrentUserName() }}
+        </span>
         <a class="nav-item" routerLink="login" *ngIf="!isLoggedIn()">
             <span class="has-icon-left">Log In</span>
+        </a>
+        <a class="nav-item me-2" routerLink="register" *ngIf="!isLoggedIn()">
+            <span class="has-icon-left">Register</span>
         </a>
         <a class="nav-item active" (click)="onLogout()" *ngIf="isLoggedIn()">
             <span class="has-icon-left ">Log Out</span>
