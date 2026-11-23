@@ -1,58 +1,28 @@
 const mongoose = require('mongoose');
 const Trip = require('../models/travlr'); // Register model
 const Model = mongoose.model('trips');
+const AppError = require('../utils/app-error');
+const logger = require('../utils/logger');
 
-// GET /trips - lists all the trips
-// Regardless of outcome, response must include HTML status code
-// and JSON message to the requesting client
 const tripsList = async (req, res) => {
     const q = await Model
         .find({}) // No filter, return all records
         .exec();
 
-    // Uncomment the following line to show results of query
-    // on the console
-    // console.log(q);
-
-    if(!q)
-    { // Database returned no data
-        return res
-            .status(404)
-            .json(err);
-    } else { // Return resulting trip list
-        return res
-            .status(200)
-            .json(q);
-    }
+    return res.status(200).json(q);
 };
 
-// GET: /trips/:tripCode - lists a single trip
-// Regardless of outcome, response must include HTML status code
-// and JSON message to the requesting client
 const tripsFindByCode = async (req, res) => {
     const q = await Model
         .find({ 'code': req.params.tripCode }) // Return single record
         .exec();
 
-    // Uncomment the following line to show results of query
-    // on the console
-    // console.log(q);
-
-    if(!q)
-    { // Database returned no data
-        return res
-            .status(404)
-            .json(err);
-    } else { // Return resulting trip list
-        return res
-            .status(200)
-            .json(q);
+    if (q.length === 0) {
+      throw new AppError('Trip not found', 404, 'NOT_FOUND');
     }
+    return res.status(200).json(q);
 };
 
-// POST: /trips - Adds a new Trip
-// Regardless of outcome, response must include HTML status code
-// and JSON message to the requesting client
 const tripsAddTrip = async (req, res) => {
     const newTrip = new Trip({
         code: req.body.code,
@@ -67,30 +37,15 @@ const tripsAddTrip = async (req, res) => {
 
     const q = await newTrip.save();
 
-    if(!q)
-    { // Database returned no data
-        return res
-            .status(400)
-            .json(err);
-    } else { // Return new trip
-        return res
-            .status(201)
-            .json(q);
-    }
-
-    // Uncomment the following line to show results of operation
-    // on the console
-    // console.log(q);
+    logger.info('trip_created', {
+      requestId: req.requestId,
+      userId: String(req.auth.subject),
+      tripCode: q.code
+    });
+    return res.status(201).json(q);
 };
 
-// PUT: /trips/:tripCode - Adds a new Trip
-// Regardless of outcome, response must include HTML status code
-// and JSON message to the requesting client
 const tripsUpdateTrip = async(req, res) => {
-
-    // Uncomment for debugging
-    console.log(req.params);
-    console.log(req.body);
 
     const q = await Model
         .findOneAndUpdate(
@@ -104,45 +59,38 @@ const tripsUpdateTrip = async(req, res) => {
                 perPerson: req.body.perPerson,
                 image: req.body.image,
                 description: req.body.description
-            }
+            },
+            { new: true, runValidators: true }
         )
         .exec();
 
-        if(!q)
-        { // Database returned no data
-            return res
-                .status(400)
-                .json(err);
-
-        } else { // Return resulting updated trip
-            return res
-                .status(201)
-                .json(q);
+        if (!q) {
+          throw new AppError('Trip not found', 404, 'NOT_FOUND');
         }
 
-        // Uncomment the following line to show results of operation
-        // on the console
-        // console.log(q);
+        logger.info('trip_updated', {
+          requestId: req.requestId,
+          userId: String(req.auth.subject),
+          tripCode: q.code
+        });
+        return res.status(200).json(q);
 };
 
-// DELETE: /trips/:tripCode - Deletes a Trip
-// Regardless of outcome, response must include HTML status code
-// and JSON message to the requesting client
 const tripsDeleteTrip = async (req, res) => {
     const q = await Model
         .findOneAndDelete({ 'code' : req.params.tripCode })
         .exec();
 
-    if(!q)
-    { // Database returned no data
-        return res
-            .status(404)
-            .json({ message: 'Trip not found' });
-    } else { // Return the deleted trip
-        return res
-            .status(200)
-            .json(q);
+    if (!q) {
+      throw new AppError('Trip not found', 404, 'NOT_FOUND');
     }
+
+    logger.info('trip_deleted', {
+      requestId: req.requestId,
+      userId: String(req.auth.subject),
+      tripCode: q.code
+    });
+    return res.status(200).json(q);
 };
 
 module.exports = {
