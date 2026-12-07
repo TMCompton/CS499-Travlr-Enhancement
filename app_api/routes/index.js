@@ -2,11 +2,17 @@ const express = require('express');
 const router = express.Router();
 const tripsController = require('../controllers/trips');
 const authController = require('../controllers/authentication');
+const reservationsController = require('../controllers/reservations');
 const authenticate = require('../middleware/authenticate');
 const authorizeRoles = require('../middleware/authorize');
 const asyncHandler = require('../utils/async-handler');
 const tripValidation = require('../middleware/validate-trip');
 const { validateLogin, validateRegister } = require('../middleware/validate-auth');
+const {
+  validateReservationCreation,
+  validateReservationId,
+  validateReservationStatus
+} = require('../middleware/validate-reservation');
 
 router
     .route('/login')
@@ -41,6 +47,51 @@ router
     authorizeRoles('admin'),
     tripValidation.validateTripCode,
     asyncHandler(tripsController.tripsDeleteTrip)
+  );
+
+router
+  .route('/reservations')
+  .post(
+    authenticate,
+    authorizeRoles('user', 'admin'),
+    validateReservationCreation,
+    asyncHandler(reservationsController.createReservation)
+  );
+
+router
+  .route('/reservations/mine')
+  .get(
+    authenticate,
+    authorizeRoles('user', 'admin'),
+    asyncHandler(reservationsController.listMyReservations)
+  );
+
+router
+  .route('/reservations/:reservationId')
+  .get(
+    authenticate,
+    authorizeRoles('user', 'admin'),
+    validateReservationId,
+    asyncHandler(reservationsController.findReservation)
+  );
+
+router
+  .route('/reservations/:reservationId/cancel')
+  .patch(
+    authenticate,
+    authorizeRoles('user', 'admin'),
+    validateReservationId,
+    asyncHandler(reservationsController.cancelReservation)
+  );
+
+router
+  .route('/reservations/:reservationId/status')
+  .patch(
+    authenticate,
+    authorizeRoles('admin'),
+    validateReservationId,
+    validateReservationStatus,
+    asyncHandler(reservationsController.updateReservationStatus)
   );
 
 module.exports = router;
