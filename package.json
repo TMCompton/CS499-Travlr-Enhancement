@@ -5,8 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node app.js",
-    "check": "node --check app.js && node --check app_api/controllers/authentication.js && node --check app_api/controllers/trips.js && node --check app_api/routes/index.js && node --check app_api/models/user.js",
-    "test": "node --test test/backend-security.test.js && jest test/trip-search.test.js --runInBand",
+    "check": "node --check app.js && node --check app_api/controllers/authentication.js && node --check app_api/controllers/trips.js && node --check app_api/controllers/reservations.js && node --check app_api/controllers/reports.js && node --check app_api/routes/index.js && node --check app_api/middleware/validate-reservation.js && node --check app_api/models/user.js && node --check app_api/models/reservation.js",
+    "test": "node --test test/backend-security.test.js test/reservations.test.js && jest test/trip-search.test.js --runInBand",
     "test:jest": "jest test/trip-search.test.js --runInBand"
   },
   "keywords": [],
@@ -27,6 +27,7 @@
     "passport-local": "^1.0.0"
   },
   "devDependencies": {
-    "jest": "^30.5.2"
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^11.4.0"
   }
 }
