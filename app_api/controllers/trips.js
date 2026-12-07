@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Trip = require('../models/travlr'); // Register model
+const Reservation = require('../models/reservation');
 const Model = mongoose.model('trips');
 const AppError = require('../utils/app-error');
 const logger = require('../utils/logger');
@@ -114,8 +115,27 @@ const tripsUpdateTrip = async(req, res) => {
 };
 
 const tripsDeleteTrip = async (req, res) => {
+    const trip = await Model
+        .findOne({ 'code': req.params.tripCode })
+        .select('_id')
+        .lean()
+        .exec();
+
+    if (!trip) {
+      throw new AppError('Trip not found', 404, 'NOT_FOUND');
+    }
+
+    const hasReservations = await Reservation.exists({ tripId: trip._id }).exec();
+    if (hasReservations) {
+      throw new AppError(
+        'Trip cannot be deleted while reservations reference it',
+        409,
+        'CONFLICT'
+      );
+    }
+
     const q = await Model
-        .findOneAndDelete({ 'code' : req.params.tripCode })
+        .findByIdAndDelete(trip._id)
         .exec();
 
     if (!q) {
