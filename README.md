@@ -379,17 +379,69 @@ The Algorithms and Data Structures enhancement was verified using automated and 
 
 ## Databases
 
-### Planned Enhancement
+### Reservation Management Enhancement
 
-The Database enhancement will focus on expanding application data management and reporting functionality.
+The database enhancement adds a reservation-management API and administrator-only MongoDB reporting. It reuses the existing `users` and `trips` collections and adds a `reservations` collection.
 
-Planned improvements include:
+#### Database Relationships
 
-- Reservation management
-- User collections
-- Reservation collections
-- Reporting dashboard
-- Analytics and aggregation pipelines
+```text
+users._id ──< reservations.userId
+trips._id ──< reservations.tripId
+```
+
+Reservation references use MongoDB `ObjectId` values. Each reservation also stores `tripCode` and `tripName` snapshots so the booking retains the trip's original identifiers and display name. `totalCost` is calculated by the server at booking time and is not changed when catalog pricing changes.
+
+Reservations contain:
+
+- `userId` and `tripId` references
+- `tripCode` and `tripName` snapshots
+- `reservationDate` (UTC booking timestamp)
+- `reservationStatus` (`pending`, `confirmed`, or `cancelled`)
+- `numberOfTravelers`
+- `totalCost`
+- `createdAt` and `updatedAt` timestamps
+
+The API limits traveler counts to 1-10. Users can access and cancel their own reservations; administrator-only status management and reports are enforced server-side with the existing JWT and role middleware. Trips referenced by reservations cannot be deleted; trips without reservations remain deletable.
+
+#### Reservation API
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `POST /api/reservations` | Authenticated | Create a pending reservation |
+| `GET /api/reservations/mine` | Authenticated | List the caller's reservations |
+| `GET /api/reservations/:reservationId` | Owner or admin | Retrieve a reservation |
+| `PATCH /api/reservations/:reservationId/cancel` | Owner or admin | Cancel an eligible reservation |
+| `PATCH /api/reservations/:reservationId/status` | Admin | Confirm or cancel a reservation |
+
+Creation accepts `tripId` and `numberOfTravelers`. The server sets the user from the authenticated token and calculates the cost from trip pricing; client-supplied ownership, status, date, and cost are rejected.
+
+#### Administrator Reporting APIs
+
+All reporting endpoints require an authenticated administrator:
+
+- `GET /api/admin/reports/popular-trips` — ranks confirmed bookings and traveler totals per trip.
+- `GET /api/admin/reports/reservations-by-month?from=<ISO-date>&to=<ISO-date>` — groups booking counts by UTC month.
+- `GET /api/admin/reports/revenue?from=<ISO-date>&to=<ISO-date>` — sums confirmed booking value.
+- `GET /api/admin/reports/reservation-status` — summarizes booking counts by status.
+
+Reported revenue means the value of confirmed bookings; the application does not currently record payments or collected cash. Monthly reservation counts include all statuses, with confirmed booking value reported separately.
+
+#### Indexes
+
+The reservation schema declares indexes aligned with query patterns:
+
+- `{ userId: 1, reservationDate: -1 }` — user's reservation history, newest first.
+- `{ userId: 1, reservationStatus: 1 }` — user reservation filtering by status.
+- `{ tripId: 1 }` — trip-specific reservation lookup.
+- `{ reservationStatus: 1 }` — status filtering and confirmed-booking reports.
+- `{ reservationDate: 1 }` — date-range and monthly reports.
+
+The existing unique email index on `users.email` supports login lookup and duplicate-email prevention.
+
+#### Automated Tests
+
+Reservation integration tests use an isolated in-memory MongoDB instance and verify server-side cost calculation, trip snapshots, input validation, ownership rules, lifecycle transitions, index creation, date validation, and all four aggregation report outputs. Existing authentication and trip-search tests remain part of the project test command.
 
 ---
 
