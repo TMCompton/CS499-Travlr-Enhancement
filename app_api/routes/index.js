@@ -3,6 +3,7 @@ const router = express.Router();
 const tripsController = require('../controllers/trips');
 const authController = require('../controllers/authentication');
 const reservationsController = require('../controllers/reservations');
+const reportsController = require('../controllers/reports');
 const authenticate = require('../middleware/authenticate');
 const authorizeRoles = require('../middleware/authorize');
 const asyncHandler = require('../utils/async-handler');
@@ -92,6 +93,38 @@ router
     validateReservationId,
     validateReservationStatus,
     asyncHandler(reservationsController.updateReservationStatus)
+  );
+
+router
+  .route('/admin/reports/popular-trips')
+  .get(
+    authenticate,
+    authorizeRoles('admin'),
+    asyncHandler(reportsController.mostPopularTrips)
+  );
+
+router
+  .route('/admin/reports/reservations-by-month')
+  .get(
+    authenticate,
+    authorizeRoles('admin'),
+    asyncHandler(reportsController.reservationsByMonth)
+  );
+
+router
+  .route('/admin/reports/revenue')
+  .get(
+    authenticate,
+    authorizeRoles('admin'),
+    asyncHandler(reportsController.revenueSummary)
+  );
+
+router
+  .route('/admin/reports/reservation-status')
+  .get(
+    authenticate,
+    authorizeRoles('admin'),
+    asyncHandler(reportsController.reservationStatusSummary)
   );
 
 module.exports = router;
